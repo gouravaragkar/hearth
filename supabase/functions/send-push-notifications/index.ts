@@ -22,9 +22,7 @@ serve(async (req) => {
   try {
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SECRET_KEYS')
-        ? JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!).service_role
-        : Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+      JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') || '{}').service_role || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || ''
     );
 
     const VAPID_PUBLIC_KEY = Deno.env.get('VAPID_PUBLIC_KEY')!;
@@ -37,9 +35,10 @@ serve(async (req) => {
       new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) + 'T00:00:00Z'
     );
 
-    const { data: subscriptions } = await supabase
+    const { data: subscriptions, error: subscriptionsError } = await supabase
       .from('push_subscriptions')
       .select('*');
+    if (subscriptionsError) throw subscriptionsError;
 
     if (!subscriptions?.length) {
       return new Response(JSON.stringify({ message: 'No subscriptions' }), {
