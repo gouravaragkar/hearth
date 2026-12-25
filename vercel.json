@@ -1,5 +1,6 @@
 {
   "rewrites": [
+    { "source": "/jobagent", "destination": "/api/jobagent" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
