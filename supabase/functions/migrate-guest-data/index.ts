@@ -24,27 +24,33 @@ serve(async (req) => {
     );
     if (!newUser) throw new Error('Not authenticated');
 
+    if (newUser.is_anonymous) throw new Error('Sign in to keep your guest data');
+
+    // Only guest accounts can be moved, never another person's real account
+    const { data: { user: guestUser } } = await supabase.auth.admin.getUserById(guest_user_id);
+    if (!guestUser?.is_anonymous) throw new Error('Not a guest account');
+
     const newUserId = newUser.id;
 
     // Migrate homes
     await supabase.from('homes')
       .update({ created_by: newUserId })
-      .eq('created_by', guest_user_id);
+      .eq('created_by', guestUser.id);
 
     // Migrate expenses
     await supabase.from('expenses')
       .update({ created_by: newUserId })
-      .eq('created_by', guest_user_id);
+      .eq('created_by', guestUser.id);
 
     // Migrate recurring expenses
     await supabase.from('recurring_expenses')
       .update({ created_by: newUserId })
-      .eq('created_by', guest_user_id);
+      .eq('created_by', guestUser.id);
 
     // Migrate budgets
     await supabase.from('budgets')
       .update({ created_by: newUserId })
-      .eq('created_by', guest_user_id);
+      .eq('created_by', guestUser.id);
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
