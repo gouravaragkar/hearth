@@ -32,12 +32,6 @@ export default function InviteUserModal({ open, onClose, homes }) {
     setResult(null);
 
     try {
-      // Bug Fix #6 — use secure server-side function instead of listing all users
-      const { data: lookupResult } = await supabase
-        .rpc('find_user_by_email', { lookup_email: email.trim().toLowerCase() });
-
-      const inviteeUser = lookupResult?.[0] || null;
-
       // Create one invite per selected home
       const invitePromises = selectedHomes.map(homeId => {
         const home = homes.find(h => h.id === homeId);
@@ -49,7 +43,6 @@ export default function InviteUserModal({ open, onClose, homes }) {
           inviter_id: currentUser.id,
           inviter_name: currentUser.user_metadata?.full_name || 'Someone',
           invitee_email: email.trim().toLowerCase(),
-          invitee_id: inviteeUser?.id || null,
           status: 'pending',
         });
       });
