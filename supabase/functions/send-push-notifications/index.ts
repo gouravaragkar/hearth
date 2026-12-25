@@ -32,8 +32,10 @@ serve(async (req) => {
 
     if (!VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) throw new Error('VAPID keys not set');
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // The job runs at 22:00 UTC, which is already the next morning in Sydney
+    const today = new Date(
+      new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }) + 'T00:00:00Z'
+    );
 
     const { data: subscriptions } = await supabase
       .from('push_subscriptions')
@@ -49,7 +51,7 @@ serve(async (req) => {
 
     for (const sub of subscriptions) {
       const dueDate = new Date(today);
-      dueDate.setDate(dueDate.getDate() + sub.days_before);
+      dueDate.setUTCDate(dueDate.getUTCDate() + sub.days_before);
       const dueDateStr = dueDate.toISOString().slice(0, 10);
 
       const { data: homes } = await supabase
